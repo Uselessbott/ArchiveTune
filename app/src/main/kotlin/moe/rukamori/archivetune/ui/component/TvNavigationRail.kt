@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -62,7 +63,7 @@ fun TvNavigationRail(
     contentFocusRequester: FocusRequester? = null,
     onItemClick: (Screens) -> Unit,
 ) {
-    LaunchedEffect(firstItemFocusRequester) {
+    LaunchedEffect(firstItemFocusRequester, selectedItemRoute) {
         firstItemFocusRequester?.requestFocus()
     }
 
@@ -79,14 +80,14 @@ fun TvNavigationRail(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            items.forEachIndexed { index, screen ->
+            items.forEach { screen ->
                 TvNavigationRailItem(
                     screen = screen,
                     selected = selectedItemRoute == screen.route,
                     modifier =
                         Modifier
                             .then(
-                                if (index == 0 && firstItemFocusRequester != null) {
+                                if (screen.route == selectedItemRoute && firstItemFocusRequester != null) {
                                     Modifier.focusRequester(firstItemFocusRequester)
                                 } else {
                                     Modifier
@@ -151,6 +152,17 @@ private fun TvNavigationRailItem(
                 .width(104.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .background(containerColor)
+                .then(
+                    if (focused) {
+                        Modifier.border(
+                            width = 3.dp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = RoundedCornerShape(28.dp),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     when (event.key) {

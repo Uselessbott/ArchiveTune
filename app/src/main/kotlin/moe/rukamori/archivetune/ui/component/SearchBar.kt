@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -112,6 +113,7 @@ fun TopSearch(
     leftFocusRequester: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val isInputFocused = interactionSource.collectIsFocusedAsState().value
     val animationProgress: Float by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = tween(durationMillis = AnimationDurationMillis),
@@ -208,7 +210,18 @@ fun TopSearch(
                         top = animatedSurfaceTopPadding,
                         start = startPadding,
                         end = endPadding,
-                    ).size(width = width, height = height),
+                    ).size(width = width, height = height)
+                    .then(
+                        if (!active && isInputFocused) {
+                            Modifier.border(
+                                width = 3.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = animatedShape,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             Column {
                 SearchBarInputField(

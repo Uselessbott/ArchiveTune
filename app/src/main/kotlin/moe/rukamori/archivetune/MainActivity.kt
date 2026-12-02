@@ -127,6 +127,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -928,6 +929,7 @@ class MainActivity : ComponentActivity() {
                 disableAnimations = disableAnimations,
                 fontPreference = fontPreference,
                 customFontUri = customFontUri,
+                tvMode = BuildConfig.DEVICE == "tv" || applicationContext.isTvDevice(),
             ) {
                 val navController = rememberNavController()
                 val onboardingViewModel: OnboardingViewModel = hiltViewModel()
@@ -1123,7 +1125,8 @@ class MainActivity : ComponentActivity() {
                         remember(navBackStackEntry, active) {
                             navBackStackEntry?.destination?.route == null ||
                                 navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } &&
-                                !active
+                                !active ||
+                                isTvDevice && navBackStackEntry?.destination?.route == Screens.Settings.route && !active
                         }
 
                     val shouldShowHomeShuffleButton =
@@ -1679,6 +1682,7 @@ class MainActivity : ComponentActivity() {
                                 Screens.Home.route -> R.string.home
                                 Screens.Search.route -> R.string.search
                                 Screens.Library.route -> R.string.filter_library
+                                Screens.Settings.route -> R.string.settings
                                 else -> null
                             }
                         }
@@ -2614,6 +2618,7 @@ class MainActivity : ComponentActivity() {
                                                     if (isTvDevice) {
                                                         Modifier
                                                             .focusRequester(contentAreaFocusRequester)
+                                                            .focusRestorer()
                                                             .focusGroup()
                                                             .focusable()
                                                     } else {
@@ -3392,6 +3397,5 @@ private fun Context.isTvDevice(): Boolean {
         (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
             Configuration.UI_MODE_TYPE_TELEVISION
     return isTelevisionUiMode ||
-        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-        packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 }

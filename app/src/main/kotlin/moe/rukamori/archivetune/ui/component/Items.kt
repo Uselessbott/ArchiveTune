@@ -9,6 +9,8 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -21,6 +23,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -71,11 +74,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -86,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.BuildConfig
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.zIndex
@@ -143,6 +149,28 @@ import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.utils.reportException
 import kotlin.math.roundToInt
+
+private val TvGridThumbnailHeight = 208.dp
+private val TvListThumbnailSize = 88.dp
+
+@Composable
+private fun isTvUi(): Boolean {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration.uiMode) {
+        BuildConfig.DEVICE == "tv" ||
+            configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
+}
+
+@Composable
+private fun tvGridThumbnailHeight() =
+    if (isTvUi()) TvGridThumbnailHeight else GridThumbnailHeight
+
+@Composable
+private fun tvListThumbnailSize() =
+    if (isTvUi()) TvListThumbnailSize else ListThumbnailSize
 
 const val ActiveBoxAlpha = 0.6f
 
@@ -271,18 +299,36 @@ fun GridItem(
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val focusIndicator =
+        Modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (isFocused) {
+                    Modifier.border(
+                        width = 3.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(20.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            )
+
     Column(
         modifier =
             if (fillMaxWidth) {
                 modifier
+                    .then(focusIndicator)
                     .focusable()
                     .padding(12.dp)
                     .fillMaxWidth()
             } else {
                 modifier
+                    .then(focusIndicator)
                     .focusable()
                     .padding(12.dp)
-                    .width(GridThumbnailHeight * thumbnailRatio)
+                    .width(tvGridThumbnailHeight() * thumbnailRatio)
             },
     ) {
         BoxWithConstraints(
@@ -291,7 +337,7 @@ fun GridItem(
                 if (fillMaxWidth) {
                     Modifier.fillMaxWidth()
                 } else {
-                    Modifier.height(GridThumbnailHeight)
+                    Modifier.height(tvGridThumbnailHeight())
                 }.aspectRatio(thumbnailRatio),
         ) {
             thumbnailContent()
@@ -421,7 +467,7 @@ fun SongListItem(
                     shape = RoundedCornerShape(ThumbnailCornerRadius),
                     placeholderIconRes = if (showSongIconPlaceholder) R.drawable.music_note else null,
                     maxSizePx = 200,
-                    modifier = Modifier.size(ListThumbnailSize),
+                    modifier = Modifier.size(tvListThumbnailSize()),
                 )
             },
             trailingContent = trailingContent,
@@ -497,7 +543,7 @@ fun SongGridItem(
             isActive = isActive,
             isPlaying = isPlaying,
             shape = RoundedCornerShape(GridThumbnailCornerRadius),
-            modifier = Modifier.size(GridThumbnailHeight),
+            modifier = Modifier.size(tvGridThumbnailHeight()),
         )
         if (!isActive) {
             OverlayPlayButton(
@@ -539,7 +585,7 @@ fun ArtistListItem(
             shape = CircleShape,
             contentScale = ContentScale.Crop,
             maxSizePx = 200,
-            modifier = Modifier.size(ListThumbnailSize),
+            modifier = Modifier.size(tvListThumbnailSize()),
         )
     },
     trailingContent = trailingContent,
@@ -645,7 +691,7 @@ fun AlbumListItem(
             isPlaying = isPlaying,
             shape = RoundedCornerShape(ThumbnailCornerRadius),
             maxSizePx = 200,
-            modifier = Modifier.size(ListThumbnailSize),
+            modifier = Modifier.size(tvListThumbnailSize()),
         )
     },
     trailingContent = trailingContent,
@@ -779,7 +825,7 @@ fun PlaylistListItem(
     thumbnailContent = {
         PlaylistThumbnail(
             thumbnails = playlist.thumbnails,
-            size = ListThumbnailSize,
+            size = tvListThumbnailSize(),
             placeHolder = {
                 val painter =
                     when (playlist.playlist.name) {
@@ -792,7 +838,7 @@ fun PlaylistListItem(
                     painter = painterResource(painter),
                     contentDescription = null,
                     tint = LocalContentColor.current.copy(alpha = 0.8f),
-                    modifier = Modifier.size(ListThumbnailSize / 2),
+                    modifier = Modifier.size(tvListThumbnailSize() / 2),
                 )
             },
             shape = RoundedCornerShape(ThumbnailCornerRadius),
@@ -1334,7 +1380,7 @@ fun MediaMetadataListItem(
                 isPlaying = isPlaying,
                 shouldLoadImage = shouldLoadImage,
                 shape = RoundedCornerShape(ThumbnailCornerRadius),
-                modifier = Modifier.size(ListThumbnailSize),
+                modifier = Modifier.size(tvListThumbnailSize()),
             )
         },
         trailingContent = trailingContent,
@@ -1422,7 +1468,7 @@ fun YouTubeListItem(
                     isActive = isActive,
                     isPlaying = isPlaying,
                     shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
-                    modifier = Modifier.size(ListThumbnailSize),
+                    modifier = Modifier.size(tvListThumbnailSize()),
                 )
             },
             trailingContent = trailingContent,
@@ -1727,7 +1773,7 @@ fun ItemThumbnail(
                         painter = painterResource(placeholderIconRes),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(ListThumbnailSize * 0.48f),
+                        modifier = Modifier.size(tvListThumbnailSize() * 0.48f),
                     )
                 }
             }

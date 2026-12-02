@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import com.materialkolor.PaletteStyle
@@ -81,6 +83,7 @@ fun ArchiveTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
+    tvMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -109,13 +112,17 @@ fun ArchiveTuneTheme(
                 AppFontPreference.CUSTOM -> customFontFamily ?: AppFontFamily
             }
         }
-    val typography =
+    val baseTypography =
         remember(resolvedFontFamily) {
             when (resolvedFontFamily) {
                 AppFontFamily -> AppTypography
                 FontFamily.Default -> SystemTypography
                 else -> typographyFor(resolvedFontFamily)
             }
+        }
+    val typography =
+        remember(baseTypography, tvMode) {
+            if (tvMode) baseTypography.enlargedForTv() else baseTypography
         }
     val motionScheme =
         remember(disableAnimations) {
@@ -198,6 +205,31 @@ fun ArchiveTuneTheme(
         )
     }
 }
+
+private fun Typography.enlargedForTv(): Typography =
+    copy(
+        displayLarge = displayLarge.enlargedForTv(),
+        displayMedium = displayMedium.enlargedForTv(),
+        displaySmall = displaySmall.enlargedForTv(),
+        headlineLarge = headlineLarge.enlargedForTv(),
+        headlineMedium = headlineMedium.enlargedForTv(),
+        headlineSmall = headlineSmall.enlargedForTv(),
+        titleLarge = titleLarge.enlargedForTv(),
+        titleMedium = titleMedium.enlargedForTv(),
+        titleSmall = titleSmall.enlargedForTv(),
+        bodyLarge = bodyLarge.enlargedForTv(),
+        bodyMedium = bodyMedium.enlargedForTv(),
+        bodySmall = bodySmall.enlargedForTv(),
+        labelLarge = labelLarge.enlargedForTv(),
+        labelMedium = labelMedium.enlargedForTv(),
+        labelSmall = labelSmall.enlargedForTv(),
+    )
+
+private fun TextStyle.enlargedForTv(): TextStyle =
+    copy(
+        fontSize = fontSize * 1.12f,
+        lineHeight = lineHeight * 1.12f,
+    )
 
 @Composable
 private fun animateColorScheme(
